@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Random Forest — Estudio por Simulación</title>
+
+    <meta name="description"
+        content="Estudio experimental mediante simulación sobre el impacto de max_depth y n_estimators en Random Forest.">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                Helvetica, Arial, sans-serif;
+            background: #0b1020;
+            color: #e5e7eb;
+            line-height: 1.7;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .container {
+            width: min(1120px, 90%);
+            margin: auto;
+        }
+
+        /* =========================
+           NAVBAR
+        ========================= */
+
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000;
+            background: rgba(11, 16, 32, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .nav-content {
+            width: min(1120px, 90%);
+            margin: auto;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: 0.3px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 28px;
+            list-style: none;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
+
+        .nav-links a:hover {
+            color: white;
+        }
+
+        /* =========================
+           HERO
+        ========================= */
+
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 120px 0 80px;
+            background:
+                radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.18), transparent 35%),
+                radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.12), transparent 35%),
+                #0b1020;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            gap: 60px;
+            align-items: center;
+        }
+
+        .eyebrow {
+            display: inline-block;
+            padding: 7px 14px;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 999px;
+            color: #a5b4fc;
+            font-size: 0.82rem;
+            margin-bottom: 22px;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        h1 {
+            font-size: clamp(2.8rem, 6vw, 5rem);
+            line-height: 1.05;
+            letter-spacing: -2px;
+            margin-bottom: 25px;
+        }
+
+        .hero h1 span {
+            color: #a5b4fc;
+        }
+
+        .hero-description {
+            font-size: 1.1rem;
+            color: #cbd5e1;
+            max-width: 650px;
+            margin-bottom: 32px;
+        }
+
+        .buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            transition: 0.2s ease;
+        }
+
+        .btn-primary {
+            background: #6366f1;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            background: #818cf8;
+        }
+
+        .btn-secondary {
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #e2e8f0;
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.09);
+        }
+
+        .hero-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 16px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
+        }
+
+        .hero-card img {
+            width: 100%;
+            display: block;
+            border-radius: 12px;
+        }
+
+        /* =========================
+           SECTIONS
+        ========================= */
+
+        section {
+            padding: 100px 0;
+        }
+
+        .section-header {
+            max-width: 760px;
+            margin-bottom: 50px;
+        }
+
+        .section-label {
+            color: #818cf8;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        h2 {
+            font-size: clamp(2rem, 4vw, 3rem);
+            line-height: 1.15;
+            margin-bottom: 18px;
+        }
+
+        .section-description {
+            color: #94a3b8;
+            font-size: 1.05rem;
+        }
+
+        /* =========================
+           METRICS
+        ========================= */
+
+        .metrics {
+            background: #0f172a;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .metric-card {
+            padding: 28px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .metric-number {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #a5b4fc;
+            margin-bottom: 6px;
+        }
+
+        .metric-label {
+            color: #cbd5e1;
+            font-size: 0.92rem;
+        }
+
+        /* =========================
+           QUESTION
+        ========================= */
+
+        .question-box {
+            padding: 50px;
+            border-radius: 20px;
+            background: linear-gradient(135deg,
+                    rgba(99, 102, 241, 0.14),
+                    rgba(14, 165, 233, 0.08));
+            border: 1px solid rgba(129, 140, 248, 0.2);
+        }
+
+        .question-box p {
+            font-size: clamp(1.5rem, 3vw, 2.4rem);
+            line-height: 1.3;
+            font-weight: 600;
+        }
+
+        /* =========================
+           EXPERIMENT
+        ========================= */
+
+        .experiment {
+            background: #0f172a;
+        }
+
+        .experiment-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            align-items: center;
+        }
+
+        .experiment-card {
+            padding: 35px;
+            text-align: center;
+            border-radius: 18px;
+            background: #111827;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .experiment-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .experiment-card p {
+            color: #94a3b8;
+        }
+
+        .experiment-result {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 1.3rem;
+            color: #a5b4fc;
+            font-weight: 700;
+        }
+
+        /* =========================
+           HYPOTHESES
+        ========================= */
+
+        .hypotheses-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .hypothesis-card {
+            padding: 30px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .hypothesis-card span {
+            display: inline-flex;
+            width: 40px;
+            height: 40px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            font-weight: 800;
+            margin-bottom: 18px;
+        }
+
+        .hypothesis-card h3 {
+            margin-bottom: 12px;
+        }
+
+        .hypothesis-card p {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        /* =========================
+           RESULTS
+        ========================= */
+
+        .results {
+            background: #0f172a;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+
+        .result-card {
+            background: #111827;
+            border-radius: 18px;
+            padding: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .result-card img {
+            width: 100%;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            display: block;
+        }
+
+        .result-card h3 {
+            margin-bottom: 8px;
+        }
+
+        .result-card p {
+            color: #94a3b8;
+            font-size: 0.92rem;
+        }
+
+        /* =========================
+           CONCLUSIONS
+        ========================= */
+
+        .conclusions-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .conclusion-card {
+            padding: 30px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .conclusion-card h3 {
+            margin-bottom: 10px;
+            color: #a5b4fc;
+        }
+
+        .conclusion-card p {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        /* =========================
+           RESOURCES
+        ========================= */
+
+        .resources {
+            background: #0f172a;
+        }
+
+        .resource-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .resource-card {
+            padding: 28px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .resource-card h3 {
+            margin-bottom: 10px;
+        }
+
+        .resource-card p {
+            color: #94a3b8;
+            margin-bottom: 18px;
+            font-size: 0.92rem;
+        }
+
+        .resource-link {
+            color: #a5b4fc;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        /* =========================
+           FOOTER
+        ========================= */
+
+        footer {
+            padding: 50px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* =========================
+           RESPONSIVE
+        ========================= */
+
+        @media (max-width: 900px) {
+
+            .hero-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .experiment-grid,
+            .hypotheses-grid,
+            .conclusions-grid,
+            .resource-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .result-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-links {
+                display: none;
+            }
+        }
+
+        @media (max-width: 600px) {
+
+            section {
+                padding: 75px 0;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .question-box {
+                padding: 30px;
+            }
+
+            h1 {
+                letter-spacing: -1px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- =========================
+         NAVBAR
+    ========================== -->
+
+    <nav>
+        <div class="nav-content">
+
+            <div class="logo">
+                🧮 Estudio por simulación
+            </div>
+
+            <ul class="nav-links">
+                <li><a href="#about">Proyecto</a></li>
+                <li><a href="#experiment">Experimento</a></li>
+                <li><a href="#results">Resultados</a></li>
+                <li><a href="#resources">Recursos</a></li>
+            </ul>
+
+        </div>
+    </nav>
+
+
+    <!-- =========================
+         HERO
+    ========================== -->
+
+    <header class="hero">
+
+        <div class="container hero-grid">
+
+            <div>
+
+                <div class="eyebrow">
+                    Cálculo Numérico y Simulación · Python
+                </div>
+
+                <h1>
+                    Random Forest<br>
+                    <span>Estudio por Simulación</span>
+                </h1>
+
+                <p class="hero-description">
+                    Un estudio experimental para analizar cómo la profundidad
+                    de los árboles y la cantidad de estimadores afectan el
+                    desempeño predictivo, la variabilidad y el costo
+                    computacional de un modelo Random Forest.
+                </p>
+
+                <div class="buttons">
+
+                    <a class="btn btn-primary" href="analysis/simulation_analysis.ipynb">
+                        Ver análisis
+                    </a>
+
+                    <a class="btn btn-secondary" href="presentation/simulation_presentation.pdf">
+                        Ver presentación
+                    </a>
+
+                    <a class="btn btn-secondary" href="https://github.com/MatiFasolato/simulation-and-numerical-methods" target="_blank">
+                        GitHub
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+    <!-- =========================
+         ABOUT
+    ========================== -->
+
+    <section id="about">
+
+        <div class="container">
+
+            <div class="section-header">
+
+                <div class="section-label">
+                    El proyecto
+                </div>
+
+                <h2>
+                    Del hiperparámetro al comportamiento del modelo
+                </h2>
+
+                <p class="section-description">
+                    El objetivo es comprender experimentalmente cómo las
+                    decisiones de configuración de un Random Forest influyen
+                    sobre su capacidad predictiva y sobre los recursos
+                    necesarios para entrenarlo.
+                </p>
+
+            </div>
+
+            <div class="question-box">
+
+                <p>
+                    ¿Cómo afectan <code>max_depth</code> y
+                    <code>n_estimators</code> al desempeño, la variabilidad
+                    y el costo computacional de un Random Forest?
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         METRICS
+    ========================== -->
+
+    <section class="metrics">
+
+        <div class="container">
+
+            <div class="section-header">
+
+                <div class="section-label">
+                    Escala del experimento
+                </div>
+
+                <h2>
+                    Un estudio sistemático
+                </h2>
+
+            </div>
+
+            <div class="metrics-grid">
+
+                <div class="metric-card">
+                    <div class="metric-number">20.640</div>
+                    <div class="metric-label">
+                        viviendas del dataset California Housing
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-number">8</div>
+                    <div class="metric-label">
+                        variables predictoras
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-number">30</div>
+                    <div class="metric-label">
+                        réplicas por configuración
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-number">1.680</div>
+                    <div class="metric-label">
+                        entrenamientos realizados
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         EXPERIMENT
+    ========================== -->
+
+    <section id="experiment" class="experiment">
+
+        <div class="container">
+
+            <div class="section-header">
+
+                <div class="section-label">
+                    Diseño experimental
+                </div>
+
+                <h2>
+                    Dos hiperparámetros bajo estudio
+                </h2>
+
+                <p class="section-description">
+                    Se exploró sistemáticamente el efecto de la profundidad
+                    máxima de los árboles y de la cantidad de estimadores,
+                    replicando cada combinación para estudiar la variabilidad
+                    del comportamiento del modelo.
+                </p>
+
+            </div>
+
+            <div class="experiment-grid">
+
+                <div class="experiment-card">
+
+                    <h3>max_depth</h3>
+
+                    <p>
+                        2 · 3 · 5 · 7 · 10 · 15 · 20 · None
+                    </p>
+
+                </div>
+
+                <div class="experiment-card">
+
+                    <h3>n_estimators</h3>
+
+                    <p>
+                        10 · 25 · 50 · 100 · 200 · 300 · 500
+                    </p>
+
+                </div>
+
+                <div class="experiment-card">
+
+                    <h3>Réplicas</h3>
+
+                    <p>
+                        30 por cada configuración
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="experiment-result">
+                8 × 7 × 30 = 1.680 entrenamientos
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         HYPOTHESES
+    ========================== -->
+
+    <section>
+
+        <div class="container">
+
+            <div class="section-header">
+
+                <div class="section-label">
+                    Hipótesis
+                </div>
+
+                <h2>
+                    Qué esperamos observar
+                </h2>
+
+            </div>
+
+            <div class="hypotheses-grid">
+
+                <div class="hypothesis-card">
+
+                    <span>H1</span>
+
+                    <h3>Profundidad</h3>
+
+                    <p>
+                        El MSE debería disminuir al aumentar
+                        <code>max_depth</code> hasta alcanzar una zona de
+                        estabilización o un posible sobreajuste.
+                    </p>
+
+                </div>
+
+                <div class="hypothesis-card">
+
+                    <span>H2</span>
+
+                    <h3>Cantidad de árboles</h3>
+
+                    <p>
+                        Aumentar <code>n_estimators</code> debería mejorar
+                        inicialmente el desempeño, con rendimientos
+                        decrecientes a partir de cierto punto.
+                    </p>
+
+                </div>
+
+                <div class="hypothesis-card">
+
+                    <span>H3</span>
+
+                    <h3>Costo computacional</h3>
+
+                    <p>
+                        Una mayor cantidad de árboles debería incrementar
+                        el tiempo necesario para entrenar el modelo.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         RESULTS
+    ========================== -->
+
+    <section id="results" class="results">
+
+        <div class="container">
+
+            <div class="section-header">
+
+                <div class="section-label">
+                    Resultados
+                </div>
+
+                <h2>
+                    Explorando el comportamiento del Random Forest
+                </h2>
+
+                <p class="section-description">
+                    Las visualizaciones permiten observar el impacto de los
+                    hiperparámetros sobre el error predictivo, la complejidad
+                    del modelo y el costo computacional.
+                </p>
+
+            </div>
+
+            <div class="result-grid">
+
+                <div class="result-card">
+
+                    <img src="output/figures/MSE_test_profundidad.png" alt="MSE de test según profundidad">
+
+                    <h3>
+                        Profundidad y error predictivo
+                    </h3>
+
+                    <p>
+                        La profundidad máxima presenta un impacto significativo
+                        sobre el MSE de test y permite observar el paso desde
+                        configuraciones con mayor sesgo hacia modelos más
+                        complejos.
+                    </p>
+
+                </div>
+
+
+                <div class="result-card">
+
+                    <img src="output/figures/MSE_entrenamiento_test.png"
+                        alt="Comparación entre MSE de entrenamiento y test">
+
+                    <h3>
+                        Entrenamiento vs. test
+                    </h3>
+
+                    <p>
+                        La comparación entre ambos errores permite analizar
+                        cómo cambia el comportamiento del modelo a medida que
+                        aumenta su complejidad.
+                    </p>
+
+                </div>
+
+
+                <div class="result-card">
+
+                    <img src="output/figures/arboles_tiempo.png" alt="Relación entre cantidad de árboles y tiempo">
+
+                    <h3>
+                        Costo computacional
+                    </h3>
+
+                    <p>
+                        El tiempo de entrenamiento aumenta con la cantidad
+                        de estimadores, evidenciando el costo asociado a
+                        incrementar el tamaño del ensamble.
+                    </p>
+
+                </div>
+
+
+                <div class="result-card">
+
+                    <img src="output/figures/Descomposicion.png" alt="Descomposición del error">
+
+                    <h3>
+                        Sesgo y varianza
+                    </h3>
+
+                    <p>
+                        La descomposición del error permite estudiar cómo
+                        cambia el equilibrio entre sesgo y variabilidad
+                        al modificar la complejidad del modelo.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         CONCLUSIONS
+    ========================== -->
+
+    <section>
+
+        <div class="container">
+
+            <div class="section-header">
+
+                <div class="section-label">
+                    Conclusiones
+                </div>
+
+                <h2>
+                    Principales aprendizajes
+                </h2>
+
+            </div>
+
+            <div class="conclusions-grid">
+
+                <div class="conclusion-card">
+
+                    <h3>max_depth</h3>
+
+                    <p>
+                        La profundidad máxima de los árboles fue el
+                        hiperparámetro con mayor influencia sobre el
+                        desempeño predictivo.
+                    </p>
+
+                </div>
+
+                <div class="conclusion-card">
+
+                    <h3>n_estimators</h3>
+
+                    <p>
+                        Aumentar la cantidad de árboles mejora inicialmente
+                        el desempeño, pero las mejoras adicionales presentan
+                        rendimientos decrecientes.
+                    </p>
+
+                </div>
+
+                <div class="conclusion-card">
+
+                    <h3>Trade-off</h3>
+
+                    <p>
+                        Una configuración eficiente debe equilibrar el
+                        desempeño predictivo obtenido con el costo
+                        computacional requerido.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         RESOURCES
+    ========================== -->
+
+    <section id="resources" class="resources">
+
+        <div class="container">
+
+            <div class="section-header">
+
+                <div class="section-label">
+                    Recursos
+                </div>
+
+                <h2>
+                    Explorar el proyecto
+                </h2>
+
+            </div>
+
+            <div class="resource-grid">
+
+                <div class="resource-card">
+
+                    <h3>💻 Notebook</h3>
+
+                    <p>
+                        Código completo del estudio experimental y análisis
+                        de resultados.
+                    </p>
+
+                    <a class="resource-link" href="analysis/simulation_analysis.ipynb">
+                        Abrir notebook →
+                    </a>
+
+                </div>
+
+
+                <div class="resource-card">
+
+                    <h3>📊 Resultados</h3>
+
+                    <p>
+                        Resumen de las métricas obtenidas durante las
+                        simulaciones.
+                    </p>
+
+                    <a class="resource-link" href="output/metrics_summary.csv">
+                        Ver métricas →
+                    </a>
+
+                </div>
+
+
+                <div class="resource-card">
+
+                    <h3>🎞️ Presentación</h3>
+
+                    <p>
+                        Presentación utilizada para comunicar el desarrollo
+                        y los resultados del proyecto.
+                    </p>
+
+                    <a class="resource-link" href="presentation/simulation_presentation.pdf">
+                        Ver presentación →
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         FOOTER
+    ========================== -->
+
+    <footer>
+
+        <div class="container footer-content">
+
+            <div>
+                Cálculo Numérico y Simulación · Licenciatura en Ciencia de Datos
+            </div>
+
+            <div>
+                Universidad Austral · 2026
+            </div>
+
+        </div>
+
+    </footer>
+
+</body>
+
+</html>
