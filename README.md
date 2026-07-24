@@ -297,7 +297,7 @@ simulation-and-numerical-methods/
 
 ## 🚀 Visualizar el proyecto
 
-🌐 **GitHub Pages:** [Ver proyecto]([https://<usuario>.github.io/<repositorio>/](https://matifasolato.github.io/simulation-and-numerical-methods/))
+🌐 **GitHub Pages:** [Ver proyecto](https://matifasolato.github.io/simulation-and-numerical-methods/)
 
 ---
 
